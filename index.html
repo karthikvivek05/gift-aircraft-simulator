@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GIFT City Aircraft Liquidity &amp; Lockup Rule Engine</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121a30;
+      --panel-2: #182340;
+      --text: #e6ecf8;
+      --muted: #9fb0d0;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --bad: #ef4444;
+      --border: #27365c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 28px 20px 64px; }
+    header {
+      background: linear-gradient(135deg, var(--panel), var(--panel-2));
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+    h1 { margin: 0 0 8px; font-size: 1.65rem; }
+    .sub { color: var(--muted); margin: 0 0 14px; }
+    .jump-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .jump-bar a, button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    button.primary { background: var(--accent); color: #04121d; font-weight: 600; border: none; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    label { display: flex; flex-direction: column; gap: 6px; font-size: 0.88rem; color: var(--muted); }
+    input, select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    .status {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .badge-ok { color: var(--ok); font-weight: 700; }
+    .badge-bad { color: var(--bad); font-weight: 700; }
+    pre {
+      background: #070b16;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      overflow-x: auto;
+      font-size: 0.85rem;
+    }
+    .tag { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); font-weight: 700; }
+  summary{cursor:pointer;color:var(--accent);padding-top:14px} h2{margin:0 0 12px} button:hover,.jump-bar a:hover{border-color:var(--accent);filter:brightness(1.15)} input,select{font-size:1rem;width:100%}button{font-family:inherit}button:last-child:not(.primary){border-color:var(--accent)}.badge-bad{color:#ff8787}pre{white-space:pre-wrap;overflow-wrap:anywhere}code{overflow-wrap:anywhere}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}label{justify-content:space-between}@media(max-width:780px){.grid{grid-template-columns:1fr 1fr}}@media(max-width:540px){.grid{grid-template-columns:1fr}.wrap{padding:12px}.jump-bar{display:none}} 
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="tag">GIFT City · IFSC Fractional Aviation</div>
+      <h1>Liquidity &amp; Lockup Rule Engine</h1>
+      <p class="sub">
+        Can a 10% stake in a leased jet engine change hands? Check the seller, the buyer and the maintenance status before settlement.
+      </p>
+      <p class="sub">
+        <strong>Try the pitch example.</strong> Run the transfer with the engine under inspection. Then select Clear (Airworthy) and evaluate again. All limits are illustrative. No money or ownership changes hands.
+      </p>
+      <nav class="jump-bar">
+        <a href="#sim">Live Simulator</a>
+        <a href="#rule-1">1. Pro Rata Lease Split</a>
+        <a href="#rule-2">2. Initial Lockup Period</a>
+        <a href="#rule-3">3. Maintenance Freeze</a>
+        <a href="#rule-4">4. Investor Cap &amp; KYC</a>
+      </nav>
+    </header>
+
+    <section id="sim" class="card">
+      <h2>Live Transfer Simulator</h2>
+      <div class="actions" style="margin-top:0; margin-bottom:14px;">
+        <button type="button" onclick="loadPreset('blocked')">Preset 1: Trigger Blocks</button>
+        <button type="button" onclick="loadPreset('compliant')">Preset 2: Compliant Flow</button>
+        <button type="button" onclick="loadPreset('pitch')">Pitch example: Engine inspection</button>
+      </div>
+      <div class="grid">
+        <label>Holding Months (12 needed to sell)
+          <input id="holdingMonths" type="number" value="4" min="0" max="60" />
+        </label>
+        <label>Days Held in 30-Day Cycle
+          <input id="daysHeld" type="number" value="15" min="0" max="30" />
+        </label>
+        <label>Lease Pool Rent (USD)
+          <input id="poolRent" type="number" value="120000" min="0" step="1000" />
+        </label>
+        <label>Aircraft Maintenance Status
+          <select id="maintenanceFreeze">
+            <option value="true" selected>Frozen (AOG / Heavy Check)</option>
+            <option value="false">Clear (Airworthy)</option>
+          </select>
+        </label>
+        <label>Buyer Ownership After Trade (%)
+          <input id="buyerCap" type="number" value="28" min="1" max="100" />
+        </label>
+        <label>Buyer KYC &amp; Accredited Status
+          <select id="kycOk">
+            <option value="false" selected>Unverified / Non-Accredited</option>
+            <option value="true">Verified and accredited</option>
+          </select>
+        </label>
+      </div>
+      <div class="actions">
+        <button type="button" class="primary" onclick="evaluateTransfer()">Evaluate Transfer</button>
+      </div>
+      <div aria-live="polite" id="result" class="status">Click <strong>Evaluate Transfer</strong> or pick a preset.</div>
+      <details><summary>View the JSON decision record</summary><pre id="auditJson">{}</pre></details>
+    </section>
+
+    <section id="rule-1" class="card">
+      <div class="tag">Rule 1</div>
+      <h2>Pro Rata Lease Split</h2>
+      <p><strong>Example:</strong> A fractional holder with a 10% share held for 15 of 30 days in a $120,000 lease cycle receives $6,000.</p>
+      <p><strong>Technical Specification:</strong> Payout = <code>pool_rent * share_ratio * (days_held / cycle_days)</code>.</p>
+      <pre><code>def pro_rata_lease_split(pool_rent: float, share_ratio: float, days_held: int, cycle_days: int = 30) -&gt; float:
+    return round(pool_rent * share_ratio * max(0, min(days_held, cycle_days)) / cycle_days, 2)</code></pre>
+    </section>
+
+    <section id="rule-2" class="card">
+      <div class="tag">Rule 2</div>
+      <h2>Initial Lockup Period</h2>
+      <p><strong>Example:</strong> Selling fractional tokens 4 months after issuance is blocked when the example lockup is 12 months.</p>
+      <p><strong>Technical Specification:</strong> Reject secondary transfer if <code>holding_months &lt; lockup_months</code>.</p>
+      <pre><code>def check_lockup(holding_months: int, lockup_months: int = 12) -&gt; bool:
+    return holding_months &gt;= lockup_months</code></pre>
+    </section>
+
+    <section id="rule-3" class="card">
+      <div class="tag">Rule 3</div>
+      <h2>Maintenance Freeze</h2>
+      <p><strong>Example:</strong> An aircraft grounded for an unscheduled engine inspection freezes transfers until the freeze is lifted.</p>
+      <p><strong>Technical Specification:</strong> Block settlement whenever <code>maintenance_freeze == True</code>.</p>
+      <pre><code>def check_maintenance_freeze(is_frozen: bool) -&gt; bool:
+    return not is_frozen</code></pre>
+    </section>
+
+    <section id="rule-4" class="card">
+      <div class="tag">Rule 4</div>
+      <h2>Investor Cap &amp; KYC</h2>
+      <p><strong>Example:</strong> A buyer whose post-trade stake would hit 28% (above a 25% cap) or lacks KYC is rejected.</p>
+      <p><strong>Technical Specification:</strong> Require <code>kyc_verified == True</code> and <code>post_trade_pct &lt;= max_cap_pct</code>.</p>
+      <pre><code>def check_investor_eligibility(kyc_verified: bool, post_trade_pct: float, max_cap_pct: float = 25.0) -&gt; bool:
+    return kyc_verified and (post_trade_pct &lt;= max_cap_pct)</code></pre>
+    </section>
+  </div>
+
+  <script>
+    function loadPreset(mode) {
+      const blocked = mode === 'blocked';
+      document.getElementById('holdingMonths').value = blocked ? 4 : 14;
+      document.getElementById('daysHeld').value = blocked ? 15 : 30;
+      document.getElementById('poolRent').value = 120000;
+      document.getElementById('maintenanceFreeze').value = blocked || mode === 'pitch' ? 'true' : 'false';
+      document.getElementById('buyerCap').value = blocked ? 28 : 18;
+      document.getElementById('kycOk').value = blocked ? 'false' : 'true';
+      evaluateTransfer();
+    }
+
+    function evaluateTransfer() {
+      const holdingMonths = document.getElementById('holdingMonths').valueAsNumber;
+      const daysHeld = document.getElementById('daysHeld').valueAsNumber;
+      const poolRent = document.getElementById('poolRent').valueAsNumber;
+      const isFrozen = document.getElementById('maintenanceFreeze').value === 'true';
+      const buyerCap = document.getElementById('buyerCap').valueAsNumber;
+      const kycOk = document.getElementById('kycOk').value === 'true';
+
+      const invalidInputs = [
+        { name: 'Holding Months', value: holdingMonths, valid: Number.isFinite(holdingMonths) && holdingMonths >= 0 && holdingMonths <= 60 },
+        { name: 'Days Held', value: daysHeld, valid: Number.isFinite(daysHeld) && daysHeld >= 0 && daysHeld <= 30 },
+        { name: 'Lease Pool Rent', value: poolRent, valid: Number.isFinite(poolRent) && poolRent >= 0 },
+        { name: 'Buyer Ownership', value: buyerCap, valid: Number.isFinite(buyerCap) && buyerCap >= 1 && buyerCap <= 100 }
+      ].filter(input => !input.valid);
+
+      if (invalidInputs.length) {
+        const result = document.getElementById('result');
+        result.innerHTML = `
+          <div class="badge-bad">INVALID INPUT</div>
+          <ul>
+            ${invalidInputs.map(input => `<li><strong>${input.name}:</strong> Enter a valid value.</li>`).join('')}
+          </ul>
+        `;
+        document.getElementById('auditJson').textContent = JSON.stringify({
+          jurisdiction: 'GIFT_CITY_IFSC',
+          status: 'INVALID',
+          invalid_inputs: invalidInputs.map(input => input.name),
+          timestamp: new Date().toISOString()
+        }, null, 2);
+        return;
+      }
+
+      const checks = [
+        { rule: 'lockup_12m', passed: holdingMonths >= 12, detail: `${holdingMonths}m / 12m` },
+        { rule: 'maintenance_freeze', passed: !isFrozen, detail: isFrozen ? 'FROZEN' : 'CLEAR' },
+        { rule: 'investor_cap_25pct', passed: buyerCap <= 25, detail: `${buyerCap}% against a 25% limit` },
+        { rule: 'kyc_accredited', passed: kycOk, detail: kycOk ? 'VERIFIED' : 'MISSING' }
+      ];
+
+      const approved = checks.every(c => c.passed);
+      const sampleProRata = Number((poolRent * 0.10 * Math.max(0, Math.min(daysHeld, 30)) / 30).toFixed(2));
+
+      document.getElementById('result').innerHTML = `
+        <div class="${approved ? 'badge-ok' : 'badge-bad'}">
+          ${approved ? 'APPROVED FOR SETTLEMENT' : 'BLOCKED BY RULE ENGINE'}
+        </div>
+        <ul>
+          ${checks.map(c => `<li><strong>${({lockup_12m:'Initial Lockup Period',maintenance_freeze:'Maintenance Freeze',investor_cap_25pct:'Investor Cap',kyc_accredited:'KYC &amp; Accreditation'})[c.rule]}:</strong> ${c.passed ? 'PASS' : 'FAIL'} (${c.detail})</li>`).join('')}
+        </ul>
+        <div>Separate lease estimate for a 10% stake: <strong>$${sampleProRata.toLocaleString()}</strong></div>
+      `;
+
+      document.getElementById('auditJson').textContent = JSON.stringify({
+        jurisdiction: 'GIFT_CITY_IFSC',
+        status: approved ? 'APPROVED' : 'BLOCKED',
+        pro_rata_sample_usd: sampleProRata,
+        checks,
+        timestamp: new Date().toISOString()
+      }, null, 2);
+    }
+    document.getElementById('sim').addEventListener('input', () => {
+      document.getElementById('result').textContent = 'Inputs changed. Select Evaluate Transfer to update the decision.';
+      document.getElementById('auditJson').textContent = '{}';
+    });
+    if(location.hash === '#inspection') loadPreset('pitch');
+  </script>
+</body>
+</html>
