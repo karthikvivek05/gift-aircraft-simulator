@@ -118,7 +118,7 @@
 <a id="ticker" href="#decision"></a>
 <main class="layout" id="sim">
   <form class="card" id="transfer" autocomplete="off">
-    <div class="bar"><h2>Transfer details</h2><button type="button" id="reset">Reset example</button></div>
+    <div class="bar"><h2>Transfer details</h2><button type="button" id="restoreExample">Reset example</button></div>
     <div class="grid">
       <label>Holding period (months)<input required type="number" id="holdingMonths" value="14" min="0" step="1"></label>
       <label>Maintenance status<select id="maintenanceFreeze"><option selected value="true">Frozen (inspection)</option><option value="false">Clear (Airworthy)</option></select></label>
@@ -232,8 +232,8 @@ function evaluateTransfer(){
 }
 function edited(e){
   const id=e.target.id,stake=number('stake'),initial=number('before'),total=number('buyerCap');
-  if(id==='buyerCap' && total!==null && stake!==null){
-    $('before').value=total>=stake?round(total-stake):'';
+  if(id==='buyerCap' && total!==null && stake!==null && total>=stake){
+    $('before').value=round(total-stake);
   }else if(id==='stake'||id==='before'){
     $('buyerCap').value=initial!==null&&stake!==null?round(initial+stake):'';
   }
@@ -242,7 +242,7 @@ function edited(e){
 $('transfer').addEventListener('input',edited);
 $('transfer').addEventListener('change',edited);
 $('transfer').addEventListener('submit',e=>{e.preventDefault();evaluateTransfer();$('decision').scrollIntoView({block:'nearest'})});
-$('reset').addEventListener('click',()=>{$('transfer').reset();evaluateTransfer()});
+$('restoreExample').addEventListener('click',()=>{$('transfer').reset();evaluateTransfer()});
 evaluateTransfer();
 </script>
 </body></html>
